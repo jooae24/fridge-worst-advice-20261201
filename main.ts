@@ -1,40 +1,23 @@
-// fridge-worst-advice-20261201
-// Entry for the "Your Fridge's Worst Advice" bounty on make.fun.
-// The program validates the entry against the competition's character
-// limit, then saves it as entry.txt.
+// Your Fridge's Worst Advice: validates the one-line entry, then writes it
+// to MAKEFUN_OUTPUT_DIR/entry.txt (the file the judge reads).
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || join(here, "out");
+const LIMIT = 280;
 
-const ENTRY = `Your fridge here: to keep your food fresher for longer, I recommend unplugging me every night so I can finally get some sleep too.`;
-
-const MIN_CHARS = 1;
-const MAX_CHARS = 280;
-
-function chars(s: string): number {
-  return [...s].length;
+const text = readFileSync(join(here, "entry.txt"), "utf8").trim();
+if (text.length < 1 || text.length > LIMIT) {
+  throw new Error(`entry is ${text.length} chars, must be 1..${LIMIT}`);
+}
+if (text.includes("\n")) throw new Error("entry must be a single line");
+if (text.includes("  ")) throw new Error("entry has a double space; keep it lean");
+if (!/fridge|toaster|doorbell/i.test(text)) {
+  throw new Error("entry must be advice from a smart home device");
 }
 
-function ensure(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function validateEntry(text: string): void {
-  ensure(chars(ENTRY) >= MIN_CHARS, `entry is below ${MIN_CHARS} character`);
-  ensure(chars(ENTRY) <= MAX_CHARS, `entry is ${chars(ENTRY)} characters, over the ${MAX_CHARS} limit`);
-  ensure(!ENTRY.includes("\n") && !ENTRY.includes("\r"), "entry must be a single line");
-  ensure(ENTRY.trim() === ENTRY, "entry must not have leading or trailing whitespace");
-  ensure(!ENTRY.includes("  "), "entry must not contain double spaces");
-  ensure(ENTRY.split(" ").length >= 5, "entry is too short");
-}
-
-function main(): void {
-  validateEntry(ENTRY);
-  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-  mkdirSync(outputDir, { recursive: true });
-  const outputFile = join(outputDir, "entry.txt");
-  writeFileSync(outputFile, ENTRY + "\n", { encoding: "utf8" });
-  console.log(`saved ${chars(ENTRY)}-character entry to ${outputFile}`);
-}
-
-main();
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "entry.txt"), text + "\n", "utf8");
+console.log(`wrote ${text.length} chars to ${join(outDir, "entry.txt")}`);
